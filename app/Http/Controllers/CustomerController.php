@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Customer;
+use Illuminate\Http\Request;
+
+class CustomerController extends Controller
+{
+
+    public function index(Request $request)
+    {
+        $search = $request->search;
+
+        $customers = Customer::when($search, function($query, $search){
+            return $query->where('customer_name','like',"%$search%");
+        })->paginate(10);
+
+        return view('customers.index', compact('customers'));
+    }
+
+    public function create()
+    {
+        return view('customers.create');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'customer_code' => 'required|unique:customers',
+            'customer_name' => 'required',
+            'email' => 'required|email',
+            'phone' => 'required'
+        ]);
+
+        Customer::create($request->all());
+
+        return redirect('/customers')->with('success','Customer berhasil ditambahkan');
+    }
+
+    public function edit($id)
+    {
+        $customer = Customer::findOrFail($id);
+        return view('customers.edit', compact('customer'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'customer_code' => 'required|unique:customers,customer_code,'.$id,
+            'customer_name' => 'required',
+            'email' => 'required|email'
+        ]);
+
+        $customer = Customer::findOrFail($id);
+        $customer->update($request->all());
+
+        return redirect('/customers')->with('success','Customer berhasil diupdate');
+    }
+
+    public function destroy($id)
+    {
+        Customer::destroy($id);
+
+        return redirect('/customers')->with('success','Customer berhasil dihapus');
+    }
+}
